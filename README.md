@@ -58,6 +58,10 @@ worktrees don't clash and nothing is written into the repo.
 
 Supported languages for the function graph: TypeScript/JavaScript and Python.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents: [AGENTS.md](AGENTS.md). How it works: [docs/architecture.md](docs/architecture.md). Roadmap: #26.
+
 ## License
 
 MIT
