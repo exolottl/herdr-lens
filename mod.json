@@ -1,0 +1,23 @@
+{
+  "place": "none",
+  "title": "Lens",
+  "palette": [
+    {
+      "title": "Lens: architecture map",
+      "command": "mod.open",
+      "args": { "name": "lens" },
+      "words": "lens map architecture diagram system services infra understand codebase"
+    },
+    {
+      "title": "Lens: show changes as a function graph",
+      "command": "lens.changes",
+      "words": "lens diff changes functions call graph callers branch review"
+    },
+    {
+      "title": "Lens: show the architecture map",
+      "command": "lens.map",
+      "words": "lens map architecture"
+    }
+  ],
+  "overlay": { "kind": "window", "key": "lens", "width": 0.92, "height": 0.9 }
+}
