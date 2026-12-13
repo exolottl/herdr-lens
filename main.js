@@ -46,7 +46,7 @@ export default class Lens extends View {
     this.ask.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     if (checking()) return;
     // "lens.map" / "lens.changes" (palette, keys) switch the view of an open Lens.
-    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); if (c === "map" || c === "changes") this.setView(c, cx); cx.notify(); } });
+    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); this.command(c, cx); cx.notify(); } });
     this.load(cx);
     // Notes arrive from agents through `lens note`; the map changes when rebuilt elsewhere.
     cx.timer.every(3000, (cx) => { if (window()?.visible !== false && this.gitDir) this.poll(cx); });
@@ -179,6 +179,32 @@ export default class Lens extends View {
     this.dsel = this.dsel === id ? null : id;
     cx.spawn(async (cx) => { try { await this.relayoutDiff(); } catch (e) { this.diffError = String(e.message ?? e); } cx.notify(); });
     cx.notify();
+  }
+
+  // Commands from keys.json, the palette or `herdr-app do lens.<name>`.
+  command(c, cx) {
+    if (c === "map" || c === "changes") this.setView(c, cx);
+    else if (c === "zoom-in") this.zoomBy(1.25, cx);
+    else if (c === "zoom-out") this.zoomBy(1 / 1.25, cx);
+    else if (c === "fit") { this.zoom = 1; cx.notify(); }
+    else if (c === "next" || c === "prev") this.step(c === "next" ? 1 : -1, cx);
+    else if (c === "clear") { if (this.dsel) this.selectDiff(this.dsel, cx); if (this.sel) this.select(null, cx); }
+  }
+
+  // Move the selection to the next or previous function (Changes) or box (Map).
+  step(by, cx) {
+    if (this.view === "changes") {
+      const ids = (this.diff?.nodes ?? []).filter((n) => n.role === "changed").map((n) => n.id);
+      if (!ids.length) return;
+      const i = ids.indexOf(this.dsel), next = ids[(i < 0 ? (by > 0 ? 0 : ids.length - 1) : (i + by + ids.length) % ids.length)];
+      this.dsel = null; this.selectDiff(next, cx);
+    } else {
+      const ids = (this.arch?.nodes ?? []).map((n) => n.id);
+      if (!ids.length) return;
+      const cur = this.sel?.type === "node" ? ids.indexOf(this.sel.id) : -1;
+      const next = ids[(cur < 0 ? (by > 0 ? 0 : ids.length - 1) : (cur + by + ids.length) % ids.length)];
+      this.sel = null; this.select({ type: "node", id: next }, cx);
+    }
   }
 
   setView(v, cx) { this.view = v; localStorage.setItem("lens.view", v); cx.notify(); }
@@ -582,6 +608,7 @@ export default class Lens extends View {
         if (!this.typing && (e.key === "=" || e.key === "+")) { this.zoomBy(1.25, cx); return; }
         if (!this.typing && e.key === "-") { this.zoomBy(1 / 1.25, cx); return; }
         if (!this.typing && e.key === "0") { this.zoom = 1; cx.notify(); return; }
+        if (!this.typing && (e.key === "j" || e.key === "k")) { this.step(e.key === "j" ? 1 : -1, cx); return; }
         if (e.key !== "escape") return;
         cx.stop_propagation();
         if (this.typing) { this.ask.blur(); this.typing = false; cx.notify(); }
