@@ -45,3 +45,7 @@ Output lives in each worktree's own git dir (`git rev-parse --absolute-git-dir`)
 worktrees don't clash and nothing is written into the repo.
 
 Supported languages for the function graph: TypeScript/JavaScript and Python.
+
+## License
+
+MIT
