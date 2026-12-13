@@ -13,6 +13,12 @@ A herdr app mod for understanding a codebase as architecture instead of files.
 
 Zoom with pinch, cmd-scroll or `+` / `-` / `0`.
 
+![Changes: a branch's diff as a function graph, grouped by service](docs/changes.png)
+
+![Map: services, database and external API, with changed services marked](docs/map.png)
+
+Screenshots: a small search change on [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template).
+
 ## Install
 
 Needs [uv](https://docs.astral.sh/uv/), [Graphviz](https://graphviz.org/) (`dot` at
