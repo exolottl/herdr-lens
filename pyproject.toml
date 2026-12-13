@@ -1,0 +1,44 @@
+[project]
+name = "herdr-lens"
+version = "0.1.0"
+description = "Architecture map and function-level change graph for a git repo, built by parsing (no LLM). CLI behind the Lens herdr mod."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml>=6",
+  "tree-sitter>=0.23",
+  "tree-sitter-typescript",
+  "tree-sitter-python",
+]
+
+[project.scripts]
+lens = "lens.cli:run"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lens"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Correctness first. Style rules are added deliberately, not wholesale.
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+  "E701", "E702",  # compact one-line statements are used on purpose in tight parsing loops
+  "E731",          # small named lambdas for sort keys
+  "E741",          # `l` for a line in diff code
+]
