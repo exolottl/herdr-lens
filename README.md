@@ -6,6 +6,14 @@ A herdr app mod for understanding a codebase as architecture instead of files.
 
 [Watch as MP4](docs/demo.mp4)
 
+## Why
+
+Code review is where agent-written code piles up. In a [2026 LeadDev survey sponsored by CodeRabbit](https://www.coderabbit.ai/newsroom/coderabbit-survey-ai-code-faster-than-humans-can-validate) (n=377), 45% of engineers named review their biggest delivery bottleneck and 67% said PRs got bigger. 7 in 10 said they don't fully understand the AI-generated code they approve, and only 18% said reviewers have context on what a change could break. [LinearB's 2026 benchmarks](https://linearb.io/resources/ai-code-review-bottleneck) found agentic PRs wait 5.3x longer for review (17.6 h vs 3.4 h at P75).
+
+- **Map** gives you that context: what the system is made of and how the parts connect.
+- **Changes** shows what a branch could break: every changed function with its callers and callees.
+- Both come from parsing the code, so they cost zero tokens.
+
 - **Map**: services, libraries, databases, caches, queues and external APIs in the repo, with the
   HTTP, SDK and import edges between them. Built by parsing the repo (workspaces, pyproject
   packages, compose files, dev config, ports), not by an LLM.
