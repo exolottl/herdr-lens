@@ -33,7 +33,7 @@ import yaml
 
 def git(root: Path, *args: str) -> str:
     t0 = time.time()
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if os.environ.get("LENS_DEBUG") and time.time() - t0 > 0.5:
         print(f"lens: slow git ({time.time() - t0:.1f}s): {' '.join(args)[:160]}", file=sys.stderr)
     return r.stdout if r.returncode == 0 else ""
@@ -536,12 +536,12 @@ def find_files_with_words(root: Path, words: list[str]) -> list[str]:
         try:
             # Substring search (-F alone is a single fast pass; -w with many words is pathologically slow),
             # then keep files where a word appears whole. Huge generated files (seed data) are skipped.
-            args = [rg, "-l", "-F", "--no-messages", "--max-filesize", "300K", "-f", f.name]
+            args = [rg, "-l", "-F", "--no-messages", "--max-filesize", "300K", "-f", f.name, "."]
             for g in globs:
                 args += ["-g", g]
-            r = subprocess.run(args, cwd=root, capture_output=True, text=True)
+            r = subprocess.run(args, cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL)
             want, out = set(words), []
-            for rel in sorted(r.stdout.splitlines()):
+            for rel in sorted(p.removeprefix("./") for p in r.stdout.splitlines()):
                 try:
                     if want & set(re.findall(r"[A-Za-z_$][\w$]*", (root / rel).read_text(errors="ignore"))):
                         out.append(rel)
