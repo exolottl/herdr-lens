@@ -2,6 +2,10 @@
 
 A herdr app mod for understanding a codebase as architecture instead of files.
 
+![Lens demo: the map, then a branch's changes as a function graph](docs/demo.gif)
+
+[Watch as MP4](docs/demo.mp4)
+
 - **Map**: services, libraries, databases, caches, queues and external APIs in the repo, with the
   HTTP, SDK and import edges between them. Built by parsing the repo (workspaces, pyproject
   packages, compose files, dev config, ports), not by an LLM.
@@ -11,7 +15,9 @@ A herdr app mod for understanding a codebase as architecture instead of files.
 - **Ask**: send a question about a box or edge to one of your agents; it pins the answer on the map
   with `lens note`.
 
-Zoom with pinch, cmd-scroll or `+` / `-` / `0`.
+Zoom with pinch, cmd-scroll or `+` / `-` / `0`. Step through functions (Changes) or boxes (Map) with `j` / `k`; `Esc` clears the selection.
+
+The same actions are mod commands, for keys.json or scripts: `lens.map`, `lens.changes`, `lens.next`, `lens.prev`, `lens.zoom-in`, `lens.zoom-out`, `lens.fit`, `lens.clear` (e.g. `herdr-app do lens.next`).
 
 ![Changes: a branch's diff as a function graph, grouped by service](docs/changes.png)
 
