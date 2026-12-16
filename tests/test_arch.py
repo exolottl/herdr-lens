@@ -37,3 +37,24 @@ def test_every_edge_carries_evidence(repo):
     for e in build(repo.root)["edges"]:
         assert e["evidence"], e
         assert {"file", "line", "text"} <= set(e["evidence"][0])
+
+
+def test_an_sdk_named_in_a_string_is_not_an_external(repo):
+    repo.write({
+        "package.json": '{"name": "root", "private": true, "workspaces": ["web"]}',
+        "tool/pyproject.toml": '[project]\nname = "tool"\n',
+        "tool/detect.py": 'TABLE = [("anthropic", r"@anthropic-ai/sdk|^import anthropic"), ("s3", r"@aws-sdk/client-s3")]\n'
+                          '# import openai\nlog = "uses @sentry/node"\n',
+        "web/package.json": '{"name": "web", "dependencies": {"@sentry/node": "^8"}}',
+        "web/src/ai.ts": 'import Anthropic from "@anthropic-ai/sdk";\nconst s3 = require("@aws-sdk/client-s3");\n',
+    }).commit()
+    arch = build(repo.root)
+    edges = {(e["from"], e["to"]) for e in arch["edges"] if e["kind"] == "external"}
+    assert {("web", "anthropic"), ("web", "aws-s3"), ("web", "sentry")} <= edges
+    assert not any(a == "tool" for a, _ in edges)
+
+
+def test_a_single_library_repo_still_has_its_package_node(repo):
+    repo.write({"pyproject.toml": '[project]\nname = "tool"\n', "src/tool/cli.py": "def main():\n    return 1\n"}).commit()
+    nodes = build(repo.root)["nodes"]
+    assert [(n["kind"], n["dir"]) for n in nodes] == [("lib", ".")]  # the id is the repo folder's name

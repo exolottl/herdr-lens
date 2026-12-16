@@ -10,8 +10,9 @@ from ..repo import git
 from .functions import CODE_EXT
 
 
-def find_files_with_words(root: Path, words: list[str]) -> list[str]:
-    """Files (code only, gitignore respected) containing any of the words. ripgrep when installed: one pass, fast."""
+def find_files_with_words(root: Path, words: list[str], under: str = ".") -> list[str]:
+    """Files (code only, gitignore respected) containing any of the words, under a repo-relative folder.
+    ripgrep when installed: one pass, fast."""
     import shutil
     import tempfile
     globs = [f"*{e}" for e in CODE_EXT]
@@ -22,7 +23,7 @@ def find_files_with_words(root: Path, words: list[str]) -> list[str]:
         try:
             # Substring search (-F alone is a single fast pass; -w with many words is pathologically slow),
             # then keep files where a word appears whole. Huge generated files (seed data) are skipped.
-            args = [rg, "-l", "-F", "--no-messages", "--max-filesize", "300K", "-f", f.name, "."]
+            args = [rg, "-l", "-F", "--no-messages", "--max-filesize", "300K", "-f", f.name, under or "."]
             for g in globs:
                 args += ["-g", g]
             r = subprocess.run(args, cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -39,4 +40,5 @@ def find_files_with_words(root: Path, words: list[str]) -> list[str]:
     args = []
     for w in words:
         args += ["-e", w]
-    return git(root, "grep", "-l", "-I", "-w", "-F", "--untracked", *args, "--", *globs).splitlines()
+    scope = [g if under in (".", "") else f"{under}/{g}" for g in globs]
+    return git(root, "grep", "-l", "-I", "-w", "-F", "--untracked", *args, "--", *scope).splitlines()
