@@ -20,12 +20,22 @@ Code review is where agent-written code piles up. In a [2026 LeadDev survey spon
 - **Changes**: your branch's diff as a graph of functions: the functions you added, changed or
   deleted, their callers and callees, grouped by service. Click a function to see its code.
   Parsed with tree-sitter and ripgrep, so it costs no tokens.
+- **Drill down**: double-click a service on the Map to see its modules (folders) and the imports
+  between them; double-click a module to see its classes and functions and the calls between them.
+  Breadcrumbs (or `Esc`) go back up. Each level is parsed on demand and rebuilt when HEAD moves.
+- **Card**: select a module (or open one) and the panel shows its card: API and routes, the modules
+  and packages it imports, env var names read in code, CODEOWNERS rules, the tests that import it and 90
+  days of churn. The quick part shows at once; tests and churn fill in after, without blocking the graph.
+- **Focus**: press `f` (or **Focus** in the panel) on any box, at any level, to keep only it and its
+  neighbours; everything else folds into one `rest` box whose arrows count the links they stand for.
+  `1` / `2` / `3` set how many hops stay. `Esc` leaves. Lens remembers the focus per repo.
 - **Ask**: send a question about a box or edge to one of your agents; it pins the answer on the map
-  with `lens note`.
+  with `lens note`. Click the box (or run `lens.ask`) to type, `⌘Enter` or **Send** to send; pick the
+  agent from the **To** line under it. Drag the panel's left edge to widen it (double-click resets).
 
-Zoom with pinch, cmd-scroll or `+` / `-` / `0`. Step through functions (Changes) or boxes (Map) with `j` / `k`; `Esc` clears the selection.
+Zoom with pinch, cmd-scroll or `+` / `-` / `0`. Step through functions (Changes) or boxes (Map, any level) with `j` / `k`; `Esc` leaves focus, then clears the selection, then goes up a level.
 
-The same actions are mod commands, for keys.json or scripts: `lens.map`, `lens.changes`, `lens.next`, `lens.prev`, `lens.zoom-in`, `lens.zoom-out`, `lens.fit`, `lens.clear` (e.g. `herdr-app do lens.next`).
+The same actions are mod commands, for keys.json or scripts: `lens.map`, `lens.changes`, `lens.next`, `lens.prev`, `lens.zoom-in`, `lens.zoom-out`, `lens.fit`, `lens.clear`, `lens.drill` (open the selected service or module), `lens.up`, `lens.focus` (focus the selection, or leave focus), `lens.hops` (cycle 1–3 hops), `lens.hops-1`…`lens.hops-3`, `lens.ask` (type a question) (e.g. `herdr-app do lens.next`).
 
 ![Changes: a branch's diff as a function graph, grouped by service](docs/changes.png)
 
@@ -57,6 +67,9 @@ The palette also has "Lens: architecture map" and "Lens: show changes as a funct
 ```
 lens map  [--repo DIR]            parse the repo, write <git-dir>/lens/arch.json
 lens diff [--repo DIR] [--base B] the branch's change as a function graph, write <git-dir>/lens/diff.json
+lens modules --service S [--dir D] a service's modules (folders) and the imports between them
+lens module --path DIR            a module's classes and functions, the calls between them and out of it
+lens card --path DIR [--fast]     a module's API, imports, env var names, owners, tests and 90-day churn
 lens note <target> <text...>      pin a note to a node id, or to an edge "from->to"
 lens notes [--repo DIR]           print the notes as JSON
 ```

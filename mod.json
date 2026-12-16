@@ -14,6 +14,31 @@
       "words": "lens diff changes functions call graph callers branch review"
     },
     {
+      "title": "Lens: open the selected service or module",
+      "command": "lens.drill",
+      "words": "lens drill down open service modules module functions inside zoom into"
+    },
+    {
+      "title": "Lens: type a question for an agent",
+      "command": "lens.ask",
+      "words": "lens ask question chat agent type explain"
+    },
+    {
+      "title": "Lens: up one level",
+      "command": "lens.up",
+      "words": "lens drill up back parent level breadcrumb"
+    },
+    {
+      "title": "Lens: focus on the selected box (or leave focus)",
+      "command": "lens.focus",
+      "words": "lens focus isolate neighbours hops collapse rest of system module"
+    },
+    {
+      "title": "Lens: focus hops 1, 2, 3",
+      "command": "lens.hops",
+      "words": "lens focus hops neighbours distance more less"
+    },
+    {
       "title": "Lens: show the architecture map",
       "command": "lens.map",
       "words": "lens map architecture"
