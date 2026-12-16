@@ -23,42 +23,57 @@ def parser(lang: str):
     return _parsers[lang]
 
 
-def _calls(node, lang: str, out: set):
+def _calls(node, lang: str, out: dict, first: dict | None = None):
+    """Called names -> number of call sites; first (when given) gets each name's first call line, 1-based."""
     t = node.type
+    n = None
     if lang == "py" and t == "call":
         f = node.child_by_field_name("function")
         if f is not None:
             n = f.child_by_field_name("attribute") if f.type == "attribute" else f
-            if n is not None and n.type == "identifier":
-                out.add(n.text.decode())
+            n = n if n is not None and n.type == "identifier" else None
     elif lang != "py" and t == "call_expression":
         f = node.child_by_field_name("function")
         if f is not None:
             n = f.child_by_field_name("property") if f.type == "member_expression" else f
-            if n is not None and n.type in ("identifier", "property_identifier"):
-                out.add(n.text.decode())
+            n = n if n is not None and n.type in ("identifier", "property_identifier") else None
+    if n is not None:
+        k = n.text.decode()
+        out[k] = out.get(k, 0) + 1
+        if first is not None and k not in first:
+            first[k] = node.start_point[0] + 1
     for c in node.children:
-        _calls(c, lang, out)
+        _calls(c, lang, out, first)
 
 
 FN_VALUES = {"arrow_function", "function_expression", "function", "generator_function"}
 
 
-def functions(src: bytes, lang: str) -> list[dict]:
-    """Top-level and class-member functions: name, qualified name, 1-based line span, names they call."""
+def functions(src: bytes, lang: str, calls: bool = True, classes: bool = False, root=None) -> list[dict]:
+    """Top-level and class-member functions: name, qualified name, 1-based line span, names they call.
+
+    Each entry also has kind (function|method, or class when classes=True), exported, callsites
+    (name -> count) and calllines (name -> first call line). Nested classes are qualified: Outer.Meta.
+    calls=False skips walking function bodies, the slow part, when only the outline is wanted.
+    """
     out: list[dict] = []
     try:
-        root = parser(lang).parse(src).root_node
+        root = root if root is not None else parser(lang).parse(src).root_node
     except Exception:
         return out
+    named_exports: set = set()
 
-    def add(name, node, cls):
-        calls: set = set()
-        _calls(node, lang, calls)
+    def add(name, node, cls, exported, kind=None):
+        sites: dict = {}
+        first: dict = {}
+        if calls and kind != "class":
+            _calls(node, lang, sites, first)
         out.append({"name": name, "qual": f"{cls}.{name}" if cls else name,
-                    "start": node.start_point[0] + 1, "end": node.end_point[0] + 1, "calls": calls})
+                    "start": node.start_point[0] + 1, "end": node.end_point[0] + 1, "calls": set(sites), "callsites": sites,
+                    "calllines": first,
+                    "kind": kind or ("method" if cls else "function"), "exported": exported})
 
-    def visit(node, cls=None):
+    def visit(node, cls=None, exp=False):
         for c in node.children:
             t = c.type
             if lang == "py":
@@ -66,29 +81,46 @@ def functions(src: bytes, lang: str) -> list[dict]:
                 if inner is None:
                     continue
                 if inner.type == "function_definition":
-                    add(inner.child_by_field_name("name").text.decode(), c, cls)
+                    name = inner.child_by_field_name("name").text.decode()
+                    add(name, c, cls, (cls is None or exp) and not name.startswith("_"))
                 elif inner.type == "class_definition":
-                    visit(inner.child_by_field_name("body"), inner.child_by_field_name("name").text.decode())
+                    name = inner.child_by_field_name("name").text.decode()
+                    pub = cls is None and not name.startswith("_")
+                    if classes:
+                        add(name, c, cls, pub, "class")
+                    # A nested class (Django's Meta) is qualified by its outer class, so ids stay unique.
+                    visit(inner.child_by_field_name("body"), f"{cls}.{name}" if cls else name, pub)
                 continue
             if t in ("export_statement",):
-                visit(c, cls)
+                visit(c, cls, True)
+                v = c.child_by_field_name("value")
+                if v is not None and v.type == "identifier":  # export default foo
+                    named_exports.add(v.text.decode())
+                for ec in c.children:
+                    if ec.type == "export_clause":
+                        for sp in ec.children:
+                            n = sp.child_by_field_name("name") if sp.type == "export_specifier" else None
+                            if n is not None:
+                                named_exports.add(n.text.decode())
             elif t in ("function_declaration", "generator_function_declaration"):
                 n = c.child_by_field_name("name")
                 if n is not None:
-                    add(n.text.decode(), c, cls)
+                    add(n.text.decode(), c, cls, exp)
             elif t in ("class_declaration", "abstract_class_declaration", "class"):
                 n = c.child_by_field_name("name")
                 body = c.child_by_field_name("body")
+                if classes and n is not None and cls is None:
+                    add(n.text.decode(), c, None, exp, "class")
                 if body is not None:
-                    visit(body, n.text.decode() if n is not None else cls)
+                    visit(body, n.text.decode() if n is not None else cls, exp)
             elif t == "method_definition":
                 n = c.child_by_field_name("name")
                 if n is not None:
-                    add(n.text.decode(), c, cls)
+                    add(n.text.decode(), c, cls, exp and n.type != "private_property_identifier")
             elif t in ("public_field_definition", "field_definition"):
                 v, n = c.child_by_field_name("value"), c.child_by_field_name("name")
                 if v is not None and n is not None and v.type in FN_VALUES:
-                    add(n.text.decode(), c, cls)
+                    add(n.text.decode(), c, cls, exp and n.type != "private_property_identifier")
             elif t in ("lexical_declaration", "variable_declaration"):
                 for d in c.children:
                     if d.type == "variable_declarator":
@@ -98,6 +130,9 @@ def functions(src: bytes, lang: str) -> list[dict]:
                             args = [a for a in v.child_by_field_name("arguments").children if a.type in FN_VALUES]
                             v = args[0] if args else None
                         if v is not None and n is not None and n.type == "identifier" and v.type in FN_VALUES:
-                            add(n.text.decode(), c, cls)
+                            add(n.text.decode(), c, cls, exp)
     visit(root)
+    for f in out:
+        if f["name"] in named_exports and f["kind"] != "method":
+            f["exported"] = True
     return out
