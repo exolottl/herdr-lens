@@ -8,7 +8,7 @@ from pathlib import Path
 from ..files import grep, line_of, scoped
 from ..repo import git
 from .compose import compose_files, read_compose
-from .externals import EXTERNALS
+from .externals import EXTERNALS, sdk_use
 from .packages import read_packages
 
 
@@ -55,14 +55,19 @@ def build(root: Path) -> dict:
             edge(p["id"], q["id"], "HTTP", "http", grep(root, pat, paths))
         # External APIs, from SDK imports.
         for xid, label, pat in EXTERNALS:
-            ev = grep(root, pat, paths, 2)
+            ev = [h for h in grep(root, pat, paths, 40) if sdk_use(h)][:2]
             if ev:
                 if not any(n["id"] == xid for n in nodes):
                     nodes.append({"id": xid, "label": label, "kind": "external", "sub": "external API", "evidence": []})
                 edge(p["id"], xid, "SDK", "external", ev)
 
     used = {e["from"] for e in edges} | {e["to"] for e in edges}
-    nodes = [n for n in nodes if n["id"] in used or n["kind"] in ("app",)]
+    kept = [n for n in nodes if n["id"] in used or n["kind"] in ("app",)]
+    pkg_ids = {p["id"] for p in pkgs}
+    if not any(n["id"] in pkg_ids for n in kept):
+        # A repo of libraries with no edges (a single-package CLI) would draw nothing, and leave nothing to drill into.
+        kept = [n for n in nodes if n["id"] in pkg_ids] + kept
+    nodes = kept
     return {
         "version": 1, "repo": str(root), "name": root.name,
         "branch": git(root, "branch", "--show-current").strip() or "HEAD",
