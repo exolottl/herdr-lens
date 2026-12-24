@@ -1,4 +1,4 @@
-"""Workspace packages (npm/pnpm workspaces, pyproject, go.mod): services and libraries, their framework and port."""
+"""Workspace packages (npm/pnpm workspaces, pyproject, go.mod, Cargo.toml): services and libraries, their framework and port."""
 from __future__ import annotations
 
 import json
@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from ..files import SKIP_PATH, grep, line_of, scoped
+from .cargo import crate_dirs, read_crate
 from .gomod import go_dirs, read_go_module
 
 FRAMEWORKS = [  # (dependency, label, is_server)
@@ -41,6 +42,7 @@ def workspace_dirs(root: Path) -> list[str]:
         if rel not in dirs and not SKIP_PATH.search(rel + "/"):
             dirs.append(rel)
     dirs += [d for d in go_dirs(root) if d not in dirs]
+    dirs += [d for d in crate_dirs(root) if d not in dirs]
     if not dirs:
         dirs.append(".")
     return dirs
@@ -107,9 +109,18 @@ def read_packages(root: Path) -> list[dict]:
             node["workspace_deps"] = node.get("workspace_deps", set()) | set(go["requires"])
             node["go_requires"] = go["requires"]
             node["evidence"] += go["evidence"]
+        crate = read_crate(root, d, [p for p in scoped(d, dirs) if p.endswith(".rs") or p.startswith(":")]) if (pdir / "Cargo.toml").exists() else None
+        if crate:
+            label = label or crate["name"]
+            framework += crate["framework"]
+            server = server or crate["serves"]
+            node["crates"] = crate["crates"]
+            node["evidence"] += crate["evidence"]
         if not label:
             continue
-        port, pev = (go["port"], None) if go and (go["port"] or not (pj.exists() or pp.exists())) else find_port(root, d, scripts, framework)
+        port, pev = next((m["port"] for m in (go, crate) if m and m["port"]), None), None
+        if not port and (pj.exists() or pp.exists() or not (go or crate)):
+            port, pev = find_port(root, d, scripts, framework)
         if pev:
             node["evidence"].append(pev)
         if d in ("tests", "e2e") or label.endswith("-tests") or label.endswith("/tests"):

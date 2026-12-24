@@ -11,6 +11,7 @@ dependencies = [
   "tree-sitter-typescript",
   "tree-sitter-python",
   "tree-sitter-go>=0.25.0",
+  "tree-sitter-rust>=0.24.2",
 ]
 
 [project.scripts]

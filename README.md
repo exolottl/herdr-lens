@@ -16,7 +16,7 @@ Code review is where agent-written code piles up. In a [2026 LeadDev survey spon
 
 - **Map**: services, libraries, databases, caches, queues and external APIs in the repo, with the
   HTTP, SDK and import edges between them. Built by parsing the repo (workspaces, pyproject
-  packages, Go modules, compose files, dev config, ports), not by an LLM.
+  packages, Go modules, Rust crates, compose files, dev config, ports), not by an LLM.
 - **Changes**: your branch's diff as a graph of functions: the functions you added, changed or
   deleted, their callers and callees, grouped by service. Click a function to see its code.
   Parsed with tree-sitter and ripgrep, so it costs no tokens.
@@ -64,7 +64,7 @@ lens notes [--repo DIR]           print the notes as JSON
 Output lives in each worktree's own git dir (`git rev-parse --absolute-git-dir`)/lens, so
 worktrees don't clash and nothing is written into the repo.
 
-Supported languages for the function graph: TypeScript/JavaScript, Python and Go.
+Supported languages for the function graph: TypeScript/JavaScript, Python, Go and Rust.
 
 ## Contributing
 

@@ -41,6 +41,9 @@ def build(root: Path) -> dict:
             elif q:
                 pj = f"{p['dir']}/package.json"
                 edge(p["id"], q["id"], "imports", "import", [{"file": pj, "line": line_of(root / pj, f'"{dep}"'), "text": f'"{dep}": "workspace:*"'}])
+        for q in pkgs:
+            if q["dir"] in p.get("crates", {}):
+                edge(p["id"], q["id"], "imports", "import", [p["crates"][q["dir"]]])
         # Infra: connection strings, env names, the compose service name as a host, or host:port.
         for n in infra:
             hosts = "|".join(re.escape(x) for x in n["names"])

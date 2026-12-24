@@ -8,8 +8,8 @@ from .repo import git
 
 SKIP_PATH = re.compile(r"(^|/)(node_modules|dist|build|out|\.next|coverage|__pycache__|\.venv|vendor)/|"
                        r"(\.lock|lock\.json|\.min\.js|\.map|\.snap)$|(^|/)(test|tests|__tests__|e2e|fixtures?|mocks?)/|"
-                       r"\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|\.pb\.go$|(^|/)test_[^/]*\.py$|(^|/)(CHANGELOG|README)[^/]*$|\.md$")
-CODE = ["*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.py", "*.go", "*.json", "*.yml", "*.yaml", "*.toml", "*.env*", "*.cfg", "*.ini"]
+                       r"\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|(^|[/_])tests?\.rs$|\.pb\.go$|(^|/)test_[^/]*\.py$|(^|/)(CHANGELOG|README)[^/]*$|\.md$")
+CODE = ["*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.py", "*.go", "*.rs", "*.json", "*.yml", "*.yaml", "*.toml", "*.env*", "*.cfg", "*.ini"]
 
 
 def scoped(pkg_dir: str, nested: list[str] = ()) -> list[str]:
