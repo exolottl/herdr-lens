@@ -1,13 +1,15 @@
 """tree-sitter: the functions in a source file and the names they call."""
 from __future__ import annotations
 
-CODE_EXT = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".js": "tsx", ".jsx": "tsx", ".mjs": "tsx", ".cjs": "tsx", ".py": "py"}
+from .golang import go_functions
+
+CODE_EXT = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".js": "tsx", ".jsx": "tsx", ".mjs": "tsx", ".cjs": "tsx", ".py": "py", ".go": "go"}
 STOP = set("""get set run main init handle render constructor then catch finally map filter reduce forEach push pop shift
 unshift slice splice join split replace trim toString valueOf keys values entries assign log error warn info debug
 resolve reject all race next send json status use emit on off once call apply bind length includes indexOf find some
 every sort concat parse stringify append extend update items format len print str int float list dict super range open
 close read write create delete add remove has setState useState useEffect useMemo useCallback useRef require import
-__init__ isArray from of toFixed toLowerCase toUpperCase startsWith endsWith match test exec""".split())
+__init__ Error Errorf String Printf Println Sprintf isArray from of toFixed toLowerCase toUpperCase startsWith endsWith match test exec""".split())
 _parsers: dict = {}
 
 
@@ -16,6 +18,9 @@ def parser(lang: str):
         from tree_sitter import Language, Parser
         if lang == "py":
             import tree_sitter_python as m
+            _parsers[lang] = Parser(Language(m.language()))
+        elif lang == "go":
+            import tree_sitter_go as m
             _parsers[lang] = Parser(Language(m.language()))
         else:
             import tree_sitter_typescript as m
@@ -51,6 +56,8 @@ def functions(src: bytes, lang: str) -> list[dict]:
         root = parser(lang).parse(src).root_node
     except Exception:
         return out
+    if lang == "go":
+        return go_functions(root)
 
     def add(name, node, cls):
         calls: set = set()

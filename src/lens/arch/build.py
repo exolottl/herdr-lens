@@ -32,11 +32,13 @@ def build(root: Path) -> dict:
             edges.append({"from": a, "to": b, "label": label, "kind": kind, "evidence": ev})
 
     for p in pkgs:
-        paths = scoped(p["dir"])
+        paths = scoped(p["dir"], [q["dir"] for q in pkgs])
         # Workspace imports: an app or lib that depends on another package.
         for dep in sorted(p.get("workspace_deps", ())):
             q = by_pkg.get(dep)
-            if q:
+            if q and dep in p.get("go_requires", {}):
+                edge(p["id"], q["id"], "imports", "import", [p["go_requires"][dep]])
+            elif q:
                 pj = f"{p['dir']}/package.json"
                 edge(p["id"], q["id"], "imports", "import", [{"file": pj, "line": line_of(root / pj, f'"{dep}"'), "text": f'"{dep}": "workspace:*"'}])
         # Infra: connection strings, env names, the compose service name as a host, or host:port.

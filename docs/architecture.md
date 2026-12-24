@@ -16,15 +16,16 @@
 ## The map: `lens map`
 
 1. **Packages** (`arch/packages.py`) come from pnpm/npm workspaces and `pyproject.toml` files one or two
-   levels down.
+   levels down, and from `go.mod` files at the root or one or two levels down (`arch/gomod.py`).
    - Framework comes from dependencies. Kind is `app` if it's a server or has a port, else `lib`.
    - Port comes from, in order: a script flag, then bundler config, then dev config, then the
-     framework default.
+     framework default. A Go module's port is the literal address it listens on (`":8080"`); it counts as a
+     server when it imports a web framework or starts an `http` or gRPC server.
 2. **Infra** (`arch/compose.py`) comes from docker-compose services.
    - Image patterns in `INFRA` give the kind and label.
    - A service built from a workspace package is attributed to that package, not drawn as infra.
 3. **Edges** (`arch/build.py`). Each one is backed by a `git grep` hit in that package's files:
-   - `import`: a workspace dependency.
+   - `import`: a workspace dependency, or a `go.mod` requirement on another module in the repo.
    - `infra`: a connection string, env var name, or compose host:port.
    - `http`: another app's localhost port. A UI app only counts when the URL has an `/api` path.
    - `external`: an SDK import from `EXTERNALS`.

@@ -8,12 +8,16 @@ from .repo import git
 
 SKIP_PATH = re.compile(r"(^|/)(node_modules|dist|build|out|\.next|coverage|__pycache__|\.venv|vendor)/|"
                        r"(\.lock|lock\.json|\.min\.js|\.map|\.snap)$|(^|/)(test|tests|__tests__|e2e|fixtures?|mocks?)/|"
-                       r"\.(test|spec)\.[jt]sx?$|_test\.py$|(^|/)test_[^/]*\.py$|(^|/)(CHANGELOG|README)[^/]*$|\.md$")
-CODE = ["*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.py", "*.json", "*.yml", "*.yaml", "*.toml", "*.env*", "*.cfg", "*.ini"]
+                       r"\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|\.pb\.go$|(^|/)test_[^/]*\.py$|(^|/)(CHANGELOG|README)[^/]*$|\.md$")
+CODE = ["*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.py", "*.go", "*.json", "*.yml", "*.yaml", "*.toml", "*.env*", "*.cfg", "*.ini"]
 
 
-def scoped(pkg_dir: str) -> list[str]:
-    return [f"{pkg_dir}/{g}" if pkg_dir not in ("", ".") else g for g in CODE] if pkg_dir is not None else []
+def scoped(pkg_dir: str, nested: list[str] = ()) -> list[str]:
+    """Pathspecs for a package's code, without the packages nested in it."""
+    if pkg_dir is None:
+        return []
+    inner = [d for d in nested if d != pkg_dir and (pkg_dir in ("", ".") or d.startswith(pkg_dir + "/"))]
+    return [f"{pkg_dir}/{g}" if pkg_dir not in ("", ".") else g for g in CODE] + [f":(exclude){d}" for d in inner]
 
 
 def line_of(path: Path, needle: str) -> int:
