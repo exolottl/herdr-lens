@@ -17,6 +17,8 @@ Code review is where agent-written code piles up. In a [2026 LeadDev survey spon
 - **Map**: services, libraries, databases, caches, queues and external APIs in the repo, with the
   HTTP, SDK and import edges between them. Built by parsing the repo (workspaces, pyproject
   packages, compose files, dev config, ports), not by an LLM.
+  Select a database, or a service's edge to it, for the tables each service reads and writes, with tables written by
+  more than one service flagged (SQLAlchemy, SQLModel and raw SQL).
 - **Changes**: your branch's diff as a graph of functions: the functions you added, changed or
   deleted, their callers and callees, grouped by service. Click a function to see its code.
   Parsed with tree-sitter and ripgrep, so it costs no tokens.
