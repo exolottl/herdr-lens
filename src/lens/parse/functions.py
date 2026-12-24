@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from .golang import go_functions
+from .rust import rust_functions
 
-CODE_EXT = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".js": "tsx", ".jsx": "tsx", ".mjs": "tsx", ".cjs": "tsx", ".py": "py", ".go": "go"}
+CODE_EXT = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".js": "tsx", ".jsx": "tsx", ".mjs": "tsx", ".cjs": "tsx",
+            ".py": "py", ".go": "go", ".rs": "rust"}
 STOP = set("""get set run main init handle render constructor then catch finally map filter reduce forEach push pop shift
 unshift slice splice join split replace trim toString valueOf keys values entries assign log error warn info debug
 resolve reject all race next send json status use emit on off once call apply bind length includes indexOf find some
@@ -21,6 +23,9 @@ def parser(lang: str):
             _parsers[lang] = Parser(Language(m.language()))
         elif lang == "go":
             import tree_sitter_go as m
+            _parsers[lang] = Parser(Language(m.language()))
+        elif lang == "rust":
+            import tree_sitter_rust as m
             _parsers[lang] = Parser(Language(m.language()))
         else:
             import tree_sitter_typescript as m
@@ -58,6 +63,8 @@ def functions(src: bytes, lang: str) -> list[dict]:
         return out
     if lang == "go":
         return go_functions(root)
+    if lang == "rust":
+        return rust_functions(root)
 
     def add(name, node, cls):
         calls: set = set()
