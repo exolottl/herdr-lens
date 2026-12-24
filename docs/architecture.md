@@ -29,6 +29,14 @@
    - `http`: another app's localhost port. A UI app only counts when the URL has an `/api` path.
    - `external`: an SDK import from `EXTERNALS`.
 4. Evidence hits are ranked toward local and dev config, away from demo and prod copies.
+5. **Tables** (`flow/tables.py`, `flow/sql.py`) say which service reads and writes each database table.
+   - Models: SQLAlchemy `__tablename__` classes and SQLModel `table=True` classes. A name counts as a model only
+     in a file that defines or imports it.
+   - Reads: `select(Model)`, `session.query(Model)`, `session.get(Model, …)`. Writes: `insert`/`update`/`delete(Model)`,
+     and `session.add`/`merge`/`delete(x)` when `x`'s type is plain from the same function.
+   - Raw SQL: `FROM`/`JOIN`, `INSERT INTO`, `UPDATE`, `DELETE FROM` in Python and TypeScript/JavaScript strings.
+     Migrations are skipped.
+   - Not seen: a row changed by attribute and committed (`user.name = "x"`), and table names built at runtime.
 
 ### `arch.json` (version 1)
 
@@ -40,7 +48,12 @@
               "sub": "FastAPI :8000", "evidence": [{ "file": "…", "line": 1, "text": "…" }],
               "dir": "backend", "services": ["backend"] }],
   "edges": [{ "from": "backend", "to": "postgresql", "label": "postgres", "kind": "import|infra|http|external",
-              "evidence": [{ "file": "…", "line": 3, "text": "…" }] }]
+              "evidence": [{ "file": "…", "line": 3, "text": "…" }] }],
+  // store: the database node, null when there is no single candidate. shared: more than one service writes it.
+  // confidence: "low" when more than one service defines the table, so they may be separate databases.
+  "tables": [{ "name": "users", "store": "postgresql", "shared": false, "confidence": "high|low",
+               "models": [{ "file": "…", "line": 8, "text": "class User(Base):" }],
+               "usages": [{ "service": "backend", "op": "read|write", "file": "…", "line": 12, "text": "…" }] }]
 }
 ```
 

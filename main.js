@@ -18,6 +18,7 @@ import { MapMethods } from "./lib/map.js";
 import { ChangesMethods } from "./lib/changes.js";
 import { AskMethods } from "./lib/ask.js";
 import { UiMethods } from "./lib/ui.js";
+import { TableMethods } from "./lib/tables.js";
 
 export default class Lens extends View {
   init(_props, cx) {
@@ -144,4 +145,4 @@ export default class Lens extends View {
 function mixin(target, ...sources) {
   for (const s of sources) for (const k of Object.getOwnPropertyNames(s.prototype)) if (k !== "constructor") target.prototype[k] = s.prototype[k];
 }
-mixin(Lens, MapMethods, ChangesMethods, AskMethods, UiMethods);
+mixin(Lens, MapMethods, ChangesMethods, AskMethods, UiMethods, TableMethods);

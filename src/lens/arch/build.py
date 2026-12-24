@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from ..files import grep, line_of, scoped
+from ..flow import read_tables
 from ..repo import git
 from .compose import compose_files, read_compose
 from .externals import EXTERNALS
@@ -69,5 +70,5 @@ def build(root: Path) -> dict:
         "commit": git(root, "rev-parse", "--short", "HEAD").strip(),
         "built": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "sources": [str(p.relative_to(root)) for p in compose_files(root)],
-        "nodes": nodes, "edges": edges,
+        "nodes": nodes, "edges": edges, "tables": read_tables(root, pkgs, edges),
     }
