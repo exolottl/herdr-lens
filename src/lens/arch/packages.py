@@ -1,4 +1,4 @@
-"""Workspace packages (npm/pnpm workspaces, pyproject): services and libraries, their framework and port."""
+"""Workspace packages (npm/pnpm workspaces, pyproject, go.mod): services and libraries, their framework and port."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,8 @@ from pathlib import Path
 
 import yaml
 
-from ..files import SKIP_PATH, grep, line_of
+from ..files import SKIP_PATH, grep, line_of, scoped
+from .gomod import go_dirs, read_go_module
 
 FRAMEWORKS = [  # (dependency, label, is_server)
     ("next", "Next.js", True), ("@nestjs/core", "NestJS", True), ("express", "Express", True),
@@ -39,6 +40,7 @@ def workspace_dirs(root: Path) -> list[str]:
         rel = str(pp.parent.relative_to(root))
         if rel not in dirs and not SKIP_PATH.search(rel + "/"):
             dirs.append(rel)
+    dirs += [d for d in go_dirs(root) if d not in dirs]
     if not dirs:
         dirs.append(".")
     return dirs
@@ -66,7 +68,8 @@ def find_port(root: Path, d: str, scripts: dict, framework: list[str]) -> tuple[
 
 def read_packages(root: Path) -> list[dict]:
     pkgs = []
-    for d in workspace_dirs(root):
+    dirs = workspace_dirs(root)
+    for d in dirs:
         pdir = root / d
         node = {"dir": d, "evidence": [], "deps": set(), "py": False}
         pj, pp = pdir / "package.json", pdir / "pyproject.toml"
@@ -96,9 +99,17 @@ def read_packages(root: Path) -> list[dict]:
                         framework.append(fw)
                     server = True
             node["evidence"].append({"file": f"{d}/pyproject.toml", "line": 1, "text": f'name = "{label}"'})
+        go = read_go_module(root, d, [p for p in scoped(d, dirs) if p.endswith(".go") or p.startswith(":")]) if (pdir / "go.mod").exists() else None
+        if go:
+            label = label or go["module"]
+            framework += go["framework"]
+            server = server or go["serves"]
+            node["workspace_deps"] = node.get("workspace_deps", set()) | set(go["requires"])
+            node["go_requires"] = go["requires"]
+            node["evidence"] += go["evidence"]
         if not label:
             continue
-        port, pev = find_port(root, d, scripts, framework)
+        port, pev = (go["port"], None) if go and (go["port"] or not (pj.exists() or pp.exists())) else find_port(root, d, scripts, framework)
         if pev:
             node["evidence"].append(pev)
         if d in ("tests", "e2e") or label.endswith("-tests") or label.endswith("/tests"):
